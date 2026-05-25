@@ -1,20 +1,23 @@
 <?php
 namespace App\Controller;
+
+use App\Cart\CartHandler;
 use App\Repository\ProductRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\Routing\Attribute\Route;
+
 final class CartController extends AbstractController
 {
+    public function __construct(private CartHandler $cartHandler) {}
+
     #[Route('/cart', name: 'app_cart')]
-    public function index(SessionInterface $session, ProductRepository $productRepository): Response
+    public function index(ProductRepository $productRepository): Response
     {
-        $cart = $session->get('cart', []);
+        $items = $this->cartHandler->getItems();
         $cartItems = [];
         $total = 0;
-        foreach ($cart as $id => $quantity) {
+        foreach ($items as $id => $quantity) {
             $product = $productRepository->find($id);
             if ($product) {
                 $cartItems[] = ['product' => $product, 'quantity' => $quantity];
@@ -28,20 +31,16 @@ final class CartController extends AbstractController
     }
 
     #[Route('/cart/add/{id}', name: 'app_cart_add')]
-    public function add(int $id, SessionInterface $session): Response
+    public function add(int $id): Response
     {
-        $cart = $session->get('cart', []);
-        $cart[$id] = ($cart[$id] ?? 0) + 1;
-        $session->set('cart', $cart);
+        $this->cartHandler->add($id);
         return $this->redirectToRoute('app_cart');
     }
 
     #[Route('/cart/remove/{id}', name: 'app_cart_remove')]
-    public function remove(int $id, SessionInterface $session): Response
+    public function remove(int $id): Response
     {
-        $cart = $session->get('cart', []);
-        unset($cart[$id]);
-        $session->set('cart', $cart);
+        $this->cartHandler->remove($id);
         return $this->redirectToRoute('app_cart');
     }
 }

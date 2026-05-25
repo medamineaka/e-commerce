@@ -18,6 +18,9 @@ final class CategoryController extends AbstractController
     public function products(int $id, CategoryRepository $categoryRepository, ProductRepository $productRepository): Response
     {
         $category = $categoryRepository->find($id);
+        if (!$category) {
+            throw $this->createNotFoundException('Categorie introuvable');
+        }
         return $this->render('category/products.html.twig', [
             'category' => $category,
             'products' => $productRepository->findBy(['category' => $category]),
